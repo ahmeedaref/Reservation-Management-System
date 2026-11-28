@@ -28,37 +28,34 @@ export class AuthService {
     }
 
     async login(data: LoginDto) {
-        try {
-            const userExist = await this.UserRepo.findByEmail(data.email)
-            if (!userExist) {
-                throw new UnauthorizedException('Invalid email')
-            }
-            if (!userExist.isActive) {
-                throw new UnauthorizedException('Your account is not active ')
-            }
-            const comparedPassword = await bycrpt.compare(data.password, userExist.password,)
-            if (!comparedPassword) {
-                throw new UnauthorizedException('Wrong Password ')
-            }
-            const payload = {
-                sub: userExist._id.toString(),
-                email: userExist.email,
-                role: userExist.role,
-            }
-            const accessToken = await this.jwtService.signAsync(
-                payload
-            );
-            const refreshtoken = await this.jwtService.signAsync(
-                payload, {
-                secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
-                expiresIn: '7d',
-            }
-            )
-
-            return { message: 'Logged Successfuly', accessToken, refreshtoken };
-        } catch (err) {
-            throw new BadRequestException(err)
+        const userExist = await this.UserRepo.findByEmail(data.email)
+        if (!userExist) {
+            throw new UnauthorizedException('Invalid email')
         }
+        if (!userExist.isActive) {
+            throw new UnauthorizedException('Your account is not active ')
+        }
+        const comparedPassword = await bycrpt.compare(data.password, userExist.password,)
+        if (!comparedPassword) {
+            throw new UnauthorizedException('Wrong Password ')
+        }
+        const payload = {
+            sub: userExist._id.toString(),
+            email: userExist.email,
+            role: userExist.role,
+        }
+        const accessToken = await this.jwtService.signAsync(
+            payload
+        );
+        const refreshtoken = await this.jwtService.signAsync(
+            payload, {
+            secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
+            expiresIn: '7d',
+        }
+        )
+
+        return { message: 'Logged Successfuly', accessToken, refreshtoken };
+
 
     }
 }

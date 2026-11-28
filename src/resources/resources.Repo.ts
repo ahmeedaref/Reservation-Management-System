@@ -2,9 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
 import { Resource, ResourceDocument } from "./schemas/resource.schema";
-import { CreateResourceDto } from "./DTOs/createResource.dto";
-import { UpdateResourceDto } from "./DTOs/updateResource.dto";
 import { FilterResourceDto } from "./DTOs/filterResource.dto";
+
 @Injectable()
 export class ResourceRepo {
     constructor(@InjectModel(Resource.name)
@@ -25,11 +24,11 @@ export class ResourceRepo {
         return this.resourceModel.findById(id);
     }
     async findAvailableReource(): Promise<ResourceDocument[] | null> {
-        return this.resourceModel.find({ isAvaliable: true });
+        return this.resourceModel.find({ isAvailable: true });
     }
 
     async filterResources(
-        data: Partial<Resource>
+        data: FilterResourceDto,
     ): Promise<ResourceDocument[]> {
         const filter: any = {};
 
@@ -37,8 +36,8 @@ export class ResourceRepo {
             filter.type = data.type;
         }
 
-        if (data.capacity !== undefined) {
-            filter.capacity = { $gte: data.capacity };
+        if (data.minCapacity !== undefined) {
+            filter.capacity = { $gte: data.minCapacity };
         }
 
         return this.resourceModel.find(filter);

@@ -25,6 +25,8 @@ export class ResourcesController {
         return this.resourceService.createResource(data);
     }
     @Get()
+    @UseGuards(RolesGuard)
+    @Roles(Role.ADMIN)
     @ApiOperation({ summary: 'Get all resources' })
     @ApiResponse({ status: 200, description: 'Resources retrieved successfully' })
     async GetAllResources() {

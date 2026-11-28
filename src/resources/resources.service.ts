@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ResourceRepo } from './resources.Repo';
 import { CreateResourceDto } from './DTOs/createResource.dto';
 import { UpdateResourceDto } from './DTOs/updateResource.dto';

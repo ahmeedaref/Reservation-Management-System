@@ -27,17 +27,14 @@ export class UsersService {
     }
 
     async updateUser(id: string, data: updateUserDto) {
-        try {
-            const user = await this.userRepo.findById(id);
-            if (!user) {
-                throw new NotFoundException('User not found');
-            }
-            const updatedUser = await this.userRepo.updateUser(id, data);
-            return updatedUser;
-        } catch (err) {
-            throw new BadRequestException(err)
 
+        const user = await this.userRepo.findById(id);
+        if (!user) {
+            throw new NotFoundException('User not found');
         }
+        const updatedUser = await this.userRepo.updateUser(id, data);
+        return updatedUser;
+
     }
 
     async updateUserStatus(id: string, isActive: boolean) {
