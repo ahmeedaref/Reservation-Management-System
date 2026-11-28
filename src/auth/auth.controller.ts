@@ -22,4 +22,12 @@ export class AuthController {
         return this.authService.login(data);
     }
 
+    @Post('refresh')
+    @ApiOperation({ summary: 'Refresh access token' })
+    @ApiResponse({ status: 200, description: 'Access token refreshed successfully' })
+    @ApiResponse({ status: 401, description: 'Invalid or expired refresh token' })
+    async refreshToken(@Body('refresh') refresh: string) {
+        return this.authService.Refresh_token(refresh);
+    }
+
 }

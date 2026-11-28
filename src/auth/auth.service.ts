@@ -58,4 +58,24 @@ export class AuthService {
 
 
     }
+    async Refresh_token(refresh: string) {
+        try {
+            const decode = this.jwtService.verify(refresh, {
+                secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+            });
+            const payload = {
+                id: decode.sub,
+                name: decode.email,
+                role: decode.role,
+            };
+            const newAccesstoken = this.jwtService.sign(payload, {
+                secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
+                expiresIn: '1h',
+            });
+            return { accesstoken: newAccesstoken };
+        } catch (err) {
+            console.log(err)
+            throw new BadRequestException(err);
+        }
+    }
 }
