@@ -12,9 +12,10 @@ import { ReservationStatus } from '../common/Enums/reservationStatus-enum';
 @ApiTags('Reservations')
 @ApiBearerAuth()
 @Controller('reservations')
-@UseGuards(JwtAuthGaurd)
+@UseGuards(JwtAuthGaurd, RolesGuard)
 export class ReservationsController {
     constructor(private readonly reservationService: ReservationService) { }
+
     @Post()
     @ApiOperation({ summary: 'Create a new reservation' })
     @ApiResponse({ status: 201, description: 'Reservation created successfully' })
@@ -26,9 +27,8 @@ export class ReservationsController {
         return this.reservationService.createReservation(req.user.userId, data)
     }
 
-    @Get()
-    @UseGuards(RolesGuard)
     @Roles(Role.ADMIN)
+    @Get()
     @ApiOperation({ summary: 'Get all reservations (Admin only)' })
     @ApiResponse({ status: 200, description: 'Reservations retrieved successfully' })
     @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -53,9 +53,9 @@ export class ReservationsController {
         );
     }
 
-    @Get('filter')
-    @UseGuards(RolesGuard)
+
     @Roles(Role.ADMIN)
+    @Get('filter')
     @ApiOperation({ summary: 'Filter reservations (Admin only)' })
     @ApiResponse({ status: 200, description: 'Reservations filtered successfully' })
     @ApiResponse({ status: 400, description: 'Invalid filter parameters' })

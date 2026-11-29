@@ -13,11 +13,10 @@ import { ResourceType } from '../common/Enums/resource.enum';
 @ApiTags('Resources')
 @ApiBearerAuth()
 @Controller('resources')
-@UseGuards(JwtAuthGaurd)
+@UseGuards(JwtAuthGaurd, RolesGuard)
 export class ResourcesController {
     constructor(private readonly resourceService: ResourcesService) { }
     @Post()
-    @UseGuards(RolesGuard)
     @Roles(Role.ADMIN)
     @ApiOperation({ summary: 'Create a resource (Admin only)' })
     @ApiResponse({ status: 201, description: 'Resource created successfully' })
@@ -27,13 +26,13 @@ export class ResourcesController {
         return this.resourceService.createResource(data);
     }
     @Get()
-    @UseGuards(RolesGuard)
     @Roles(Role.ADMIN)
     @ApiOperation({ summary: 'Get all resources' })
     @ApiResponse({ status: 200, description: 'Resources retrieved successfully' })
     async getAllResources(@Query() paginationDto: PaginationDto) {
         return this.resourceService.getAllResources(paginationDto.page);
     }
+
     @Get('available')
     @ApiOperation({ summary: 'Get all available resources' })
     @ApiResponse({ status: 200, description: 'Available resources retrieved successfully' })
@@ -41,12 +40,12 @@ export class ResourcesController {
         return this.resourceService.AvilableResources();
     }
 
+
     @Get('filter')
     @ApiOperation({ summary: 'Filter resources by type and minimum capacity' })
     @ApiQuery({ name: 'type', required: false, example: 'MEETING ROOM' })
     @ApiQuery({ name: 'minCapacity', required: false, example: 5, type: Number })
     @ApiResponse({ status: 200, description: 'Filtered resources retrieved successfully' })
-    @Get('filter')
     async filterResources(
         @Query('type') type?: ResourceType,
         @Query('minCapacity') minCapacity?: number,
@@ -65,6 +64,7 @@ export class ResourcesController {
         );
     }
 
+
     @Get('search')
     @ApiOperation({ summary: 'Search resources by name or description' })
     @ApiQuery({ name: 'search', required: true, example: 'Meeting Room' })
@@ -79,7 +79,6 @@ export class ResourcesController {
         );
     }
 
-
     @Get(':id')
     @ApiOperation({ summary: 'Get resource details by ID' })
     @ApiParam({ name: 'id', example: '6b06aeb291aae39f62a6f692' })
@@ -89,9 +88,9 @@ export class ResourcesController {
         return this.resourceService.getResourceById(id);
     }
 
-    @Patch(':id')
-    @UseGuards(RolesGuard)
+
     @Roles(Role.ADMIN)
+    @Patch(':id')
     @ApiOperation({ summary: 'Update a resource (Admin only)' })
     @ApiParam({ name: 'id', example: '6b06aeb291aae39f62a6f692' })
     @ApiResponse({ status: 200, description: 'Resource updated successfully' })
@@ -100,9 +99,9 @@ export class ResourcesController {
     async UpdateResources(@Param('id') id: string, @Body() data: UpdateResourceDto) {
         return this.resourceService.updateResource(id, data);
     }
-    @Delete(':id')
-    @UseGuards(RolesGuard)
+
     @Roles(Role.ADMIN)
+    @Delete(':id')
     @ApiOperation({ summary: 'Delete a resource (Admin only)' })
     @ApiParam({ name: 'id', example: '6b06aeb291aae39f62a6f692' })
     @ApiResponse({ status: 200, description: 'Resource deleted successfully' })
