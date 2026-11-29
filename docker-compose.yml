@@ -1,5 +1,6 @@
 services:
   app:
+    image: reservation-management-system:latest
     build:
       context: .
       dockerfile: Dockerfile
