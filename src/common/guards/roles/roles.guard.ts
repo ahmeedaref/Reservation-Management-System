@@ -14,7 +14,7 @@ export class RolesGuard implements CanActivate {
     )
     if (!RequiredRoles || RequiredRoles.length === 0) {
       return true;
-    }
+    }// means that not every endpoint necessarily requires a specific role
     const request = context.switchToHttp().getRequest();
     const user = request.user
 

@@ -3,6 +3,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
 import { Resource, ResourceDocument } from "./schemas/resource.schema";
 import { FilterResourceDto } from "./DTOs/filterResource.dto";
+import { PAGE_LIMIT } from '../common/constants/pagination.constant';
 
 @Injectable()
 export class ResourceRepo {
@@ -27,9 +28,9 @@ export class ResourceRepo {
         return this.resourceModel.find({ isAvailable: true });
     }
 
-    async filterResources(
-        data: FilterResourceDto,
-    ): Promise<ResourceDocument[]> {
+    async filterResources(data: FilterResourceDto, page: number) {
+        const skip = (page - 1) * PAGE_LIMIT;
+
         const filter: any = {};
 
         if (data.type) {
@@ -40,7 +41,24 @@ export class ResourceRepo {
             filter.capacity = { $gte: data.minCapacity };
         }
 
-        return this.resourceModel.find(filter);
+        const [resources, total] = await Promise.all([
+            this.resourceModel
+                .find(filter)
+                .sort({ createdAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(PAGE_LIMIT)
+                .exec(),
+
+            this.resourceModel.countDocuments(filter).exec(),
+        ]);
+
+        return {
+            data: resources,
+            total,
+            page,
+            limit: PAGE_LIMIT,
+            totalPages: Math.ceil(total / PAGE_LIMIT),
+        };
     }
 
     async deleteResource(id: string): Promise<ResourceDocument | null> {
@@ -52,13 +70,56 @@ export class ResourceRepo {
             runValidators: true,
         });
     }
-    async searchResources(search: string): Promise<ResourceDocument[]> {
-        return this.resourceModel.find({
+    async searchResources(search: string, page: number) {
+        const skip = (page - 1) * PAGE_LIMIT;
+
+        const filter = {
             $or: [
                 { name: { $regex: search, $options: 'i' } },
                 { description: { $regex: search, $options: 'i' } },
             ],
-        })
+        };
+
+        const [data, total] = await Promise.all([
+            this.resourceModel
+                .find(filter)
+                .sort({ createdAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(PAGE_LIMIT)
+                .exec(),
+
+            this.resourceModel.countDocuments(filter).exec(),
+        ]);
+
+        return {
+            data,
+            total,
+            page,
+            limit: PAGE_LIMIT,
+            totalPages: Math.ceil(total / PAGE_LIMIT),
+        };
+    }
+    async findAllPaginated(page: number) {
+        const skip = (page - 1) * PAGE_LIMIT;
+
+        const [data, total] = await Promise.all([
+            this.resourceModel
+                .find()
+                .sort({ createdAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(PAGE_LIMIT)
+                .exec(),
+
+            this.resourceModel.countDocuments().exec(),
+        ]);
+
+        return {
+            data,
+            total,
+            page,
+            limit: PAGE_LIMIT,
+            totalPages: Math.ceil(total / PAGE_LIMIT),
+        };
     }
 
 

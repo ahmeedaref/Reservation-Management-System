@@ -3,6 +3,7 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Model, Types } from "mongoose";
 import { Reservation, ReservationDocument } from "./schemas/reservation.schema";
 import { ReservationStatus } from '../common/Enums/reservationStatus-enum';
+import { PAGE_LIMIT } from '../common/constants/pagination.constant';
 
 @Injectable()
 export class ReservationRepo {
@@ -41,15 +42,54 @@ export class ReservationRepo {
         return this.reservationModel.findById(id).exec();
     }
 
-    async findAll(): Promise<ReservationDocument[]> {
-        return this.reservationModel.find().exec();
+    async findAllPaginated(page: number) {
+        const skip = (page - 1) * PAGE_LIMIT;
+
+        const [data, total] = await Promise.all([
+            this.reservationModel
+                .find()
+                .sort({ createdAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(PAGE_LIMIT)
+                .exec(),
+
+            this.reservationModel.countDocuments().exec(),
+        ]);
+
+        return {
+            data,
+            total,
+            page,
+            limit: PAGE_LIMIT,
+            totalPages: Math.ceil(total / PAGE_LIMIT),
+        };
     }
 
-    async findByCustomer(customerId: string): Promise<ReservationDocument[]> {
-        const reservations = await this.reservationModel.find({
+    async findByCustomer(customerId: string, page: number) {
+        const skip = (page - 1) * PAGE_LIMIT;
+
+        const filter = {
             customer: new Types.ObjectId(customerId),
-        });
-        return reservations;
+        };
+
+        const [data, total] = await Promise.all([
+            this.reservationModel
+                .find(filter)
+                .sort({ createdAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(PAGE_LIMIT)
+                .exec(),
+
+            this.reservationModel.countDocuments(filter).exec(),
+        ]);
+
+        return {
+            data,
+            total,
+            page,
+            limit: PAGE_LIMIT,
+            totalPages: Math.ceil(total / PAGE_LIMIT),
+        };
     }
 
     async update(
@@ -82,7 +122,10 @@ export class ReservationRepo {
             startDate?: Date;
             endDate?: Date;
         },
-    ): Promise<ReservationDocument[]> {
+        page: number,
+    ) {
+        const skip = (page - 1) * PAGE_LIMIT;
+
         const query: Record<string, any> = {};
 
         if (filters.status) {
@@ -101,6 +144,23 @@ export class ReservationRepo {
             }
         }
 
-        return this.reservationModel.find(query).exec();
+        const [data, total] = await Promise.all([
+            this.reservationModel
+                .find(query)
+                .sort({ createdAt: -1, _id: -1 })
+                .skip(skip)
+                .limit(PAGE_LIMIT)
+                .exec(),
+
+            this.reservationModel.countDocuments(query).exec(),
+        ]);
+
+        return {
+            data,
+            total,
+            page,
+            limit: PAGE_LIMIT,
+            totalPages: Math.ceil(total / PAGE_LIMIT),
+        };
     }
 }

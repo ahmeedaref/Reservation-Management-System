@@ -14,8 +14,8 @@ export class ResourcesService {
         }
         return this.resourceRepo.create(data);
     }
-    async getAllResources() {
-        return this.resourceRepo.AllResources();
+    async getAllResources(page: number) {
+        return this.resourceRepo.findAllPaginated(page);
     }
     async getResourceById(id: string) {
         const resource = await this.resourceRepo.findResourceById(id);
@@ -53,13 +53,12 @@ export class ResourcesService {
 
     }
 
-    async filterResources(filters: FilterResourceDto) {
-        return this.resourceRepo.filterResources(filters);
+    async filterResources(data: FilterResourceDto, page: number) {
+        return this.resourceRepo.filterResources(data, page);
     }
 
-    async searchResources(search: string) {
-
-        return this.resourceRepo.searchResources(search);
+    async searchResources(search: string, page: number) {
+        return this.resourceRepo.searchResources(search, page);
     }
 }
 

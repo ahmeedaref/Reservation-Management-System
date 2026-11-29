@@ -86,12 +86,12 @@ export class ReservationService {
         });
     }
 
-    async getAllReservations() {
-        return this.reservationRepo.findAll();
+    async getAllReservations(page: number) {
+        return this.reservationRepo.findAllPaginated(page);
     }
 
-    async getMyReservations(customerId: string) {
-        return this.reservationRepo.findByCustomer(customerId);
+    async getMyReservations(customerId: string, page: number) {
+        return this.reservationRepo.findByCustomer(customerId, page);
     }
     async getReservationById(
         reservationId: string,
@@ -221,7 +221,7 @@ export class ReservationService {
         return this.reservationRepo.cancel(reservationId);
 
     }
-    async filterReeservations(filters: FilterReservationDto) {
+    async filterReservations(filters: FilterReservationDto, page: number) {
         let startDate: Date | undefined
         let endDate: Date | undefined;
 
@@ -243,7 +243,7 @@ export class ReservationService {
             status: filters.status,
             startDate: startDate,
             endDate: endDate,
-        });
+        }, page);
     }
 
 

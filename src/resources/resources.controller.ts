@@ -8,6 +8,8 @@ import { RolesGuard } from '../common/guards/roles/roles.guard';
 import { Roles } from '../common/decorators/roles/roles.decorator';
 import { Role } from '../common/Enums/role.enum';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiParam, ApiQuery, } from '@nestjs/swagger';
+import { PaginationDto } from '../common/Dtos/pagination.dto';
+import { ResourceType } from '../common/Enums/resource.enum';
 @ApiTags('Resources')
 @ApiBearerAuth()
 @Controller('resources')
@@ -29,8 +31,8 @@ export class ResourcesController {
     @Roles(Role.ADMIN)
     @ApiOperation({ summary: 'Get all resources' })
     @ApiResponse({ status: 200, description: 'Resources retrieved successfully' })
-    async GetAllResources() {
-        return this.resourceService.getAllResources()
+    async getAllResources(@Query() paginationDto: PaginationDto) {
+        return this.resourceService.getAllResources(paginationDto.page);
     }
     @Get('available')
     @ApiOperation({ summary: 'Get all available resources' })
@@ -44,16 +46,40 @@ export class ResourcesController {
     @ApiQuery({ name: 'type', required: false, example: 'MEETING ROOM' })
     @ApiQuery({ name: 'minCapacity', required: false, example: 5, type: Number })
     @ApiResponse({ status: 200, description: 'Filtered resources retrieved successfully' })
-    async filterResources(@Query() data: FilterResourceDto) {
-        return this.resourceService.filterResources(data);
+    @Get('filter')
+    async filterResources(
+        @Query('type') type?: ResourceType,
+        @Query('minCapacity') minCapacity?: number,
+        @Query('page') page: number = 1,
+    ) {
+        const filterDto: FilterResourceDto = {
+            type,
+            minCapacity: minCapacity !== undefined
+                ? Number(minCapacity)
+                : undefined,
+        };
+
+        return this.resourceService.filterResources(
+            filterDto,
+            Number(page),
+        );
     }
+
     @Get('search')
     @ApiOperation({ summary: 'Search resources by name or description' })
     @ApiQuery({ name: 'search', required: true, example: 'Meeting Room' })
     @ApiResponse({ status: 200, description: 'Matching resources retrieved successfully' })
-    async searchResources(@Query('search') search: string) {
-        return this.resourceService.searchResources(search);
+    async searchResources(
+        @Query('search') search: string,
+        @Query('page') page: number = 1,
+    ) {
+        return this.resourceService.searchResources(
+            search,
+            Number(page),
+        );
     }
+
+
     @Get(':id')
     @ApiOperation({ summary: 'Get resource details by ID' })
     @ApiParam({ name: 'id', example: '6b06aeb291aae39f62a6f692' })
@@ -62,6 +88,7 @@ export class ResourcesController {
     async GetResourceDeatils(@Param('id') id: string) {
         return this.resourceService.getResourceById(id);
     }
+
     @Patch(':id')
     @UseGuards(RolesGuard)
     @Roles(Role.ADMIN)

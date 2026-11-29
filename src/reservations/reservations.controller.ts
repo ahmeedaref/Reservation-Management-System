@@ -8,6 +8,7 @@ import { UpdateReservationDto } from "./DTOs/updateReservation.dto";
 import { FilterReservationDto } from "./DTOs/filterReservation.dto";
 import { JwtAuthGaurd } from "../auth/gaurds/jwt-AuthGaurds";
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiParam, } from '@nestjs/swagger';
+import { ReservationStatus } from '../common/Enums/reservationStatus-enum';
 @ApiTags('Reservations')
 @ApiBearerAuth()
 @Controller('reservations')
@@ -32,17 +33,23 @@ export class ReservationsController {
     @ApiResponse({ status: 200, description: 'Reservations retrieved successfully' })
     @ApiResponse({ status: 401, description: 'Unauthorized' })
     @ApiResponse({ status: 403, description: 'Forbidden - Admin access required' })
-    async getAllReservations() {
-        return this.reservationService.getAllReservations();
+    async getAllReservations(
+        @Query('page') page: number = 1,
+    ) {
+        return this.reservationService.getAllReservations(Number(page));
     }
 
     @Get('my-reservations')
     @ApiOperation({ summary: 'Get the current customer reservations' })
     @ApiResponse({ status: 200, description: 'Customer reservations retrieved successfully' })
     @ApiResponse({ status: 401, description: 'Unauthorized' })
-    async getMyReservations(@Req() req: any) {
+    async getMyReservations(
+        @Req() req: any,
+        @Query('page') page: number = 1,
+    ) {
         return this.reservationService.getMyReservations(
             req.user.userId,
+            Number(page),
         );
     }
 
@@ -53,9 +60,24 @@ export class ReservationsController {
     @ApiResponse({ status: 200, description: 'Reservations filtered successfully' })
     @ApiResponse({ status: 400, description: 'Invalid filter parameters' })
     @ApiResponse({ status: 403, description: 'Forbidden - Admin access required' })
-    async filterReservations(@Query() filters: FilterReservationDto) {
-        return this.reservationService.filterReeservations(filters);
+    async filterReservations(
+        @Query('status') status?: ReservationStatus,
+        @Query('startDate') startDate?: string,
+        @Query('endDate') endDate?: string,
+        @Query('page') page: number = 1,
+    ) {
+        const filters: FilterReservationDto = {
+            status,
+            startDate,
+            endDate,
+        };
+
+        return this.reservationService.filterReservations(
+            filters,
+            Number(page),
+        );
     }
+
     @Get(':id')
     @ApiOperation({ summary: 'Get reservation details' })
     @ApiParam({ name: 'id', description: 'Reservation ID', example: '674a12345678901234567890' })

@@ -5,8 +5,8 @@ import { updateUserDto } from './DTOs/updateUser.dto';
 @Injectable()
 export class UsersService {
     constructor(private readonly userRepo: UserRepo) { }
-    async findAll() {
-        return this.userRepo.findAll();
+    async findAllUsers(page: number) {
+        return this.userRepo.findAllPaginated(page);
     }
 
     async findUserById(id: string) {

@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Param, Request, UseGuards, Body } from '@nestjs/common';
+import { Controller, Get, Patch, Param, Request, UseGuards, Body, Query } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGaurd } from '../auth/gaurds/jwt-AuthGaurds';
 import { Roles } from '../common/decorators/roles/roles.decorator';
@@ -33,8 +33,8 @@ export class UsersController {
     @ApiOperation({ summary: 'Get all users (Admin only)' })
     @ApiResponse({ status: 200, description: 'Users retrieved successfully' })
     @ApiResponse({ status: 403, description: 'Forbidden - Admin access required' })
-    async getAll() {
-        return this.UserService.findAll()
+    async getAll(@Query('page') page: number = 1,) {
+        return this.UserService.findAllUsers(Number(page));
     }
     @Get(':id')
     @UseGuards(RolesGuard)
