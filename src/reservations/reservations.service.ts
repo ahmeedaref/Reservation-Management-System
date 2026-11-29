@@ -7,6 +7,7 @@ import { ResourceRepo } from "../resources/resources.Repo";
 import { Types } from "mongoose";
 import { ReservationStatus } from '../common/Enums/reservationStatus-enum';
 import { Role } from '../common/Enums/role.enum';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class ReservationService {
@@ -55,35 +56,60 @@ export class ReservationService {
         return resource;
     }
 
-    async createReservation(customerId: string, data: CreateReservationDto) {
-
+    async createReservation(
+        customerId: string,
+        data: CreateReservationDto,
+    ) {
         if (!Types.ObjectId.isValid(data.resource)) {
-            throw new NotFoundException('inValid resource Id');
+            throw new NotFoundException('Invalid resource ID');
         }
+
         const startTime = new Date(data.startTime);
         const endTime = new Date(data.endTime);
+
         if (startTime <= new Date()) {
-            throw new BadRequestException('start time must be in futuer')
-        }
-        if (endTime <= startTime) {
-            throw new BadRequestException('end time must be after start time')
+            throw new BadRequestException('Start time must be in the future');
         }
 
-        await this.checkAvailability(
+        if (endTime <= startTime) {
+            throw new BadRequestException('End time must be after start time');
+        }
+
+        const lockToken = randomUUID();
+
+        const lockAcquired = await this.resourceRepo.acquireLock(
             data.resource,
-            startTime,
-            endTime,
-            data.attendees,
+            lockToken,
         );
 
-        return this.reservationRepo.create({
-            customer: new Types.ObjectId(customerId),
-            resource: new Types.ObjectId(data.resource),
-            startTime,
-            endTime,
-            attendees: data.attendees,
-            status: ReservationStatus.CONFIRMED,
-        });
+        if (!lockAcquired) {
+            throw new ConflictException(
+                'This resource is currently being reserved. Please try again.',
+            );
+        }
+
+        try {
+            await this.checkAvailability(
+                data.resource,
+                startTime,
+                endTime,
+                data.attendees,
+            );
+
+            return await this.reservationRepo.create({
+                customer: new Types.ObjectId(customerId),
+                resource: new Types.ObjectId(data.resource),
+                startTime,
+                endTime,
+                attendees: data.attendees,
+                status: ReservationStatus.CONFIRMED,
+            });
+        } finally {
+            await this.resourceRepo.releaseLock(
+                data.resource,
+                lockToken,
+            );
+        }
     }
 
     async getAllReservations(page: number) {

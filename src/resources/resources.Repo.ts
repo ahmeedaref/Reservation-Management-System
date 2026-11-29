@@ -4,6 +4,7 @@ import { Model } from "mongoose";
 import { Resource, ResourceDocument } from "./schemas/resource.schema";
 import { FilterResourceDto } from "./DTOs/filterResource.dto";
 import { PAGE_LIMIT } from '../common/constants/pagination.constant';
+import { Types } from 'mongoose';
 
 @Injectable()
 export class ResourceRepo {
@@ -120,6 +121,57 @@ export class ResourceRepo {
             limit: PAGE_LIMIT,
             totalPages: Math.ceil(total / PAGE_LIMIT),
         };
+    }
+
+    async acquireLock(
+        resourceId: string,
+        lockToken: string,
+        lockDurationMs: number = 60_000,
+    ): Promise<boolean> {
+        const now = new Date();
+
+        const lockExpiresAt = new Date(
+            now.getTime() + lockDurationMs,
+        );
+
+        const resource = await this.resourceModel.findOneAndUpdate(
+            {
+                _id: new Types.ObjectId(resourceId),
+                $or: [
+                    { lockToken: null },
+                    { lockExpiresAt: { $lte: now } },
+                ],
+            },
+            {
+                $set: {
+                    lockToken,
+                    lockExpiresAt,
+                },
+            },
+            {
+                returnDocument: 'after',
+            },
+        ).exec();
+
+        return !!resource;
+    }
+
+    async releaseLock(
+        resourceId: string,
+        lockToken: string,
+    ): Promise<void> {
+        await this.resourceModel.updateOne(
+            {
+                _id: new Types.ObjectId(resourceId),
+                lockToken,
+            },
+            {
+                $set: {
+                    lockToken: null,
+                    lockExpiresAt: null,
+                },
+            },
+        ).exec();
     }
 
 
