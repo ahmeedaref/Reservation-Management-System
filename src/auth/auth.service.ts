@@ -6,12 +6,14 @@ import * as bycrpt from 'bcrypt'
 import { LoginDto } from './dto/login.dto/login.dto';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { StringValue } from 'ms';
 @Injectable()
 export class AuthService {
     constructor(
         private readonly UserRepo: UserRepo,
         private readonly jwtService: JwtService,
         private readonly configService: ConfigService,
+
     ) { }
 
     async register(data: CreateUserDto) {
@@ -45,37 +47,72 @@ export class AuthService {
             role: userExist.role,
         }
         const accessToken = await this.jwtService.signAsync(
-            payload
+            {
+                ...payload,
+                tokenUse: 'access',
+            },
+            {
+                algorithm: 'RS256',
+            },
         );
-        const refreshtoken = await this.jwtService.signAsync(
-            payload, {
-            secret: this.configService.getOrThrow<string>('JWT_REFRESH_SECRET'),
-            expiresIn: '7d',
-        }
-        )
+        const refreshToken = await this.jwtService.signAsync(
+            {
+                ...payload,
+                tokenUse: 'refresh',
+            },
+            {
+                algorithm: 'RS256',
+                expiresIn: (
+                    this.configService.get<string>('JWT_REFRESH_EXPIRES_IN', '7d')
+                ) as StringValue,
+            },
 
-        return { message: 'Logged Successfuly', accessToken, refreshtoken };
+        );
+
+        return { message: 'Logged Successfuly', accessToken, refreshToken };
 
 
     }
-    async Refresh_token(refresh: string) {
+    async Refresh_token(refreshToken: string) {
         try {
-            const decode = this.jwtService.verify(refresh, {
-                secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+            const decoded = await this.jwtService.verifyAsync<{
+                sub: string;
+                tokenUse: string;
+            }>(refreshToken, {
+                algorithms: ['RS256'],
             });
-            const payload = {
-                id: decode.sub,
-                name: decode.email,
-                role: decode.role,
+
+            if (decoded.tokenUse !== 'refresh') {
+                throw new UnauthorizedException('Invalid refresh token');
+            }
+
+            const user = await this.UserRepo.findById(decoded.sub);
+
+            if (!user || !user.isActive) {
+                throw new UnauthorizedException('Account not found or inactive');
+            }
+
+            const newAccessToken = await this.jwtService.signAsync(
+                {
+                    sub: user._id.toString(),
+                    email: user.email,
+                    role: user.role,
+                    tokenUse: 'access',
+                },
+                {
+                    algorithm: 'RS256',
+                },
+            );
+
+            return {
+                accessToken: newAccessToken,
             };
-            const newAccesstoken = this.jwtService.sign(payload, {
-                secret: this.configService.get<string>('JWT_ACCESS_SECRET'),
-                expiresIn: '1h',
-            });
-            return { accesstoken: newAccesstoken };
-        } catch (err) {
-            console.log(err)
-            throw new BadRequestException(err);
+        } catch (error) {
+            if (error instanceof UnauthorizedException) {
+                throw error;
+            }
+
+            throw new UnauthorizedException('Invalid or expired refresh token');
         }
     }
 }

@@ -8,6 +8,8 @@ import { User, UserSchema } from '../users/schemas/user.schema';
 import { StringValue } from 'ms';
 import { UsersModule } from '../users/users.module';
 import { JwtStrategy } from './strategies/jwt.strategy/jwt.strategy';
+import { readFileSync } from 'fs';
+
 
 @Module({
   imports: [
@@ -18,9 +20,20 @@ import { JwtStrategy } from './strategies/jwt.strategy/jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
+        privateKey: readFileSync(
+          configService.getOrThrow<string>('JWT_PRIVATE_KEY_PATH'),
+        ),
+        publicKey: readFileSync(
+          configService.getOrThrow<string>('JWT_PUBLIC_KEY_PATH'),
+        ),
         signOptions: {
-          expiresIn: (configService.get<string>('JWT_ACCESS_EXPIRES_IN') || '15m') as StringValue,
+          algorithm: 'RS256',
+          expiresIn: (
+            configService.get<string>('JWT_ACCESS_EXPIRES_IN', '15m')
+          ) as StringValue,
+        },
+        verifyOptions: {
+          algorithms: ['RS256'],
         },
       }),
     }),

@@ -9,4 +9,6 @@ services:
       - '8080:8080'
     env_file:
       - .env
+    volumes:
+      - ./keys:/app/keys:ro
     restart: unless-stopped
